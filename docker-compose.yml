@@ -138,7 +138,7 @@ services:
     environment:
       KAFKA_CLUSTERS_0_NAME: pedidos360
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-1:29092,kafka-2:29092,kafka-3:29092
-      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+     KAFKA_CLUSTERS_0_ZOOKEEPER: "zookeeper-1:2181,zookeeper-2:2181,zookeeper-3:2181"
   mysql:
     image: mysql:8.4
     ports: ["127.0.0.1:3307:3306"]
@@ -328,8 +328,12 @@ services:
       kafka-2: {condition: service_healthy}
       kafka-3: {condition: service_healthy}
 volumes:
-  zookeeper-data: {}
-  zookeeper-log: {}
+  zookeeper-1-data: {}
+  zookeeper-1-log: {}
+  zookeeper-2-data: {}
+  zookeeper-2-log: {}
+  zookeeper-3-data: {}
+  zookeeper-3-log: {}
   kafka-1-data: {}
   kafka-2-data: {}
   kafka-3-data: {}
