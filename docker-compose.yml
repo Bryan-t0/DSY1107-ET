@@ -48,7 +48,7 @@ services:
     image: confluentinc/cp-kafka:7.9.11
     restart: unless-stopped
     stop_grace_period: 60s
-    depends_on: [zookeeper]
+    depends_on: [zookeeper-1, zookeeper-2, zookeeper-3]
     ports: ["127.0.0.1:9092:9092"]
     environment:
       KAFKA_BROKER_ID: 1
@@ -77,7 +77,7 @@ services:
     image: confluentinc/cp-kafka:7.9.11
     restart: unless-stopped
     stop_grace_period: 60s
-    depends_on: [zookeeper]
+    depends_on: [zookeeper-1, zookeeper-2, zookeeper-3]
     ports: ["127.0.0.1:9093:9093"]
     environment:
       KAFKA_BROKER_ID: 2
