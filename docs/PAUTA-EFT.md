@@ -8,9 +8,9 @@ Bryan Torres y Ángel Estay · Pedidos360
 | Indicador | Peso | Implementación / respaldo | Estado |
 |---|---:|---|---|
 | Backend completo | 11% | Spring Boot, seis servicios, Maven verify y E2E de pedidos | Integración local validada |
-| Frontend completo | 9% | Angular, CRUD, roles y analítica, compilación y 4 pruebas unitarias | Compilación y unidad validadas; navegador pendiente |
-| Frontend + IDaaS | 6% | OAuth 2.0 Authorization Code con PKCE S256, state, OIDC y envío de access token | Código preparado; Cognito real pendiente |
-| Backend + IDaaS | 6% | Resource Server, issuer, client_id, token_use, roles | Código compila; pruebas adicionales y Cognito real pendientes |
+| Frontend completo | 9% | Angular, CRUD, roles y analítica, compilación y 4 pruebas unitarias | Compilación, unidad y navegador simulado validados |
+| Frontend + IDaaS | 6% | OAuth 2.0 Authorization Code con PKCE S256, state, OIDC y envío de access token | PKCE/state simulado comprobado; Cognito real pendiente |
+| Backend + IDaaS | 6% | Resource Server, issuer, client_id, token_use, roles | 24 pruebas Java aprobadas, incluyendo claims y roles; Cognito real pendiente |
 | Base de datos cloud | 6% | Entidades, repositorios JPA, propiedades RDS, Terraform | MySQL local funcional; RDS real pendiente |
 | Compose RabbitMQ cloud | 8% | Dos nodos, cluster formation, configuración de red | Clúster local validado; AWS pendiente |
 | Produce/consume RabbitMQ | 12% | Backend outbox, notifications-service, tres colas/ACK | E2E validado |

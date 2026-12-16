@@ -30,7 +30,12 @@ public class OutboxDelivery {
                     var confirmation=new CorrelationData(row.eventId);
                     var route=RabbitRoutes.forEvent(event.tipo());
                     rabbit.convertAndSend(route.exchange(),route.key(),
-                        event.tipo()+"|id="+event.pedidoId()+"|descripcion="+event.descripcion()+"|estado="+event.estado(),confirmation);
+                        event.tipo()+"|id="+event.pedidoId()+"|descripcion="+event.descripcion()+"|estado="+event.estado(),
+                        message -> {
+                            // Identidad estable del evento en RabbitMQ, Kafka y la outbox.
+                            message.getMessageProperties().setMessageId(row.eventId);
+                            return message;
+                        }, confirmation);
                     var ack=confirmation.getFuture().get(5,TimeUnit.SECONDS);
                     if (!ack.isAck() || confirmation.getReturned()!=null) throw new IllegalStateException("RabbitMQ no confirmo una ruta valida");
                 } else {
