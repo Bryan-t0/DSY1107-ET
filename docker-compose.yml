@@ -1,8 +1,9 @@
-name: pedidos360-ev3
+name: pedidos360-eft
 services:
   # Coordina los brokers y mantiene metadatos del cluster; no almacena los eventos.
   zookeeper-1:
     image: confluentinc/cp-zookeeper:7.9.11
+    hostname: zookeeper-1
     restart: unless-stopped
     environment:
       ZOOKEEPER_SERVER_ID: 1
@@ -17,6 +18,7 @@ services:
 
   zookeeper-2:
     image: confluentinc/cp-zookeeper:7.9.11
+    hostname: zookeeper-2
     restart: unless-stopped
     environment:
       ZOOKEEPER_SERVER_ID: 2
@@ -31,6 +33,7 @@ services:
 
   zookeeper-3:
     image: confluentinc/cp-zookeeper:7.9.11
+    hostname: zookeeper-3
     restart: unless-stopped
     environment:
       ZOOKEEPER_SERVER_ID: 3
