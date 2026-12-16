@@ -1,8 +1,8 @@
-# DSY1107 · EFT · Pedidos360
+# DSY1107 · ET · Pedidos360
 
 **Integrantes:** Bryan Torres y Ángel Estay.
 
-Evolución de EV1, EV2 y EV3 hacia la Evaluación Final Transversal; Kafka para reportería y auditoría. Angular, Spring Boot 3.5.5 / Java 21, MySQL, Cognito y RabbitMQ. La rama de trabajo es `feature/eft`; la rama `main` conserva la versión EV3 hasta validar la entrega.
+Evolución de EV1, EV2 y EV3 hacia la Evaluación Final Transversal; Kafka para reportería y auditoría. Angular, Spring Boot 3.5.5 / Java 21, MySQL, Cognito y RabbitMQ. La versión de entrega ET se integra en `main`; `feature/eft` conserva el historial del desarrollo.
 
 ```mermaid
 flowchart LR
@@ -45,9 +45,11 @@ Componentes nuevos: event-contracts (biblioteca DTO), reporting-service, audit-s
 
 El perfil local no valida Cognito. El despliegue cloud y la autenticación real requieren comprobación independiente.
 
-## Despliegue EFT cloud (pendiente de AWS)
+## Despliegue EFT cloud
 
-[Guía de despliegue, arquitectura, seguridad y evidencias pendientes](docs/DESPLIEGUE-EFT-CLOUD.md). Terraform en `terraform/eft-cloud`; Compose de nube separado del entorno local. Validación automatizada sin crear recursos AWS en el workflow `EFT Cloud Validate`.
+[Guía de despliegue, arquitectura, seguridad y evidencias](docs/DESPLIEGUE-EFT-CLOUD.md). Terraform en `terraform/eft-cloud`; Compose de nube separado del entorno local. Validación automatizada sin crear recursos AWS en el workflow `EFT Cloud Validate`.
+
+El 16-12-2026 se desplegó en AWS Academy: Amplify, Cognito, API Gateway HTTP API, VPC Link/ALB interno, EC2 con 15 contenedores y RDS MySQL privado. Se observó HTTP 401 sin JWT e inicio de sesión real y creación de pedido como SOLICITANTE. La disponibilidad depende de que el laboratorio siga activo; aún se debe comprobar de nuevo el flujo cloud completo de APROBADOR, 403 con rol insuficiente y consolas de mensajería. [Aplicación](https://main.dn0ag0ac5tr3j.amplifyapp.com/).
 
 ## Entrega y defensa EFT
 
