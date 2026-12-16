@@ -1,13 +1,15 @@
-# DSY1107 · EV3 · Pedidos360
+# DSY1107 · EFT · Pedidos360
 
-Evolución de EV2 con Kafka para reportería y auditoría. Angular, Spring Boot 3.5.5 / Java 21, MySQL, Cognito y RabbitMQ. La pauta recibida se titula EP5; EV3 es el nombre acordado para la entrega.
+**Integrantes:** Bryan Torres y Ángel Estay.
+
+Evolución de EV1, EV2 y EV3 hacia la Evaluación Final Transversal; Kafka para reportería y auditoría. Angular, Spring Boot 3.5.5 / Java 21, MySQL, Cognito y RabbitMQ. La rama de trabajo es `feature/eft`; la rama `main` conserva la versión EV3 hasta validar la entrega.
 
 ```mermaid
 flowchart LR
     U[Angular + Cognito JWT] --> B[Backend de pedidos]
     B --> DB[(MySQL: pedidos y outbox)]
     DB --> P[Publicador de pendientes]
-    P --> R[RabbitMQ: notificaciones y DLQ]
+    P --> R[RabbitMQ: Direct + Topic, tres colas y tres DLQ]
     P --> K1[Kafka: pedidos.eventos.v1]
     P --> K2[Kafka: pedidos.auditoria.v1]
     K1 --> REP[Reportería persistente]
@@ -32,6 +34,13 @@ npm ci
 npm start -- --port 5173
 ```
 
-Componentes nuevos: event-contracts (biblioteca DTO), reporting-service, audit-service y kafka-admin. Compose incluye tres brokers, ZooKeeper, Kafka UI, dos nodos RabbitMQ y MySQL.
+Componentes nuevos: event-contracts (biblioteca DTO), reporting-service, audit-service y kafka-admin. Compose EFT incluye tres brokers, tres nodos ZooKeeper, Kafka UI, dos nodos RabbitMQ y MySQL.
 
-Los commits y el push los realiza el estudiante. El nombre del remoto sigue siendo EV2 hasta cambiarlo en GitHub. Los despliegues AWS son manuales; la infraestructura EV2 no despliega automáticamente los nuevos componentes.
+## Validación EFT (local)
+
+- `mvn -B -ntp verify`: pruebas de Java y enrutamiento RabbitMQ.
+- `docker compose --profile app config --quiet`: sintaxis y referencias de Compose.
+- `docker compose --profile app up -d --build` y `python scripts/verify-eft.py`: verificación real de ZooKeeper, Kafka, RabbitMQ, DLQ, auditoría y reportería. Solo ejecutar en un entorno de demostración; crea pedidos y mensajes de error controlados.
+- Workflow [EFT Integration](.github/workflows/eft_integration.yml): ejecuta la prueba en GitHub Actions sin AWS ni cambios en datos del alumno.
+
+El perfil local no valida Cognito. El despliegue cloud y la autenticación real requieren comprobación independiente.

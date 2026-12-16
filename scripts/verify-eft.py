@@ -1,0 +1,138 @@
+"""Prueba de integracion E2E exclusivamente para un Compose local de EFT."""
+import base64
+import json
+import os
+import subprocess
+import time
+import urllib.request
+import uuid
+from urllib.parse import quote
+
+API = "http://127.0.0.1:8080"
+RABBIT = "http://127.0.0.1:15674/api"
+KAFKA = "http://127.0.0.1:8085/kafka"
+QUEUES = {
+    "pedidos.events.queue": ("pedidos.dlq", "pedidos.error"),
+    "pedidos.aprobaciones.queue": ("pedidos.aprobaciones.dlq", "pedidos.aprobaciones.error"),
+    "pedidos.rechazos.queue": ("pedidos.rechazos.dlq", "pedidos.rechazos.error"),
+}
+AUTH = "Basic " + base64.b64encode(
+    ("admin:" + os.environ.get("LOCAL_RABBIT_PASSWORD", "admin123")).encode()
+).decode()
+
+
+def req(url, method="GET", body=None):
+    headers = {"Content-Type": "application/json"}
+    if url.startswith(RABBIT):
+        headers["Authorization"] = AUTH
+    with urllib.request.urlopen(
+        urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(),
+                               headers=headers, method=method), timeout=15
+    ) as res:
+        return json.loads(res.read()) if res.headers.get("Content-Type", "").startswith("application/json") else True
+
+
+def wait(label, condition, seconds=180):
+    deadline = time.monotonic() + seconds
+    last = None
+    while time.monotonic() < deadline:
+        try:
+            if condition():
+                print("OK:", label, flush=True)
+                return
+        except Exception as ex:
+            last = ex
+        time.sleep(3)
+    raise RuntimeError(f"{label}: no verificado; ultimo error={last}")
+
+
+def rabbit_queue(name):
+    return req(RABBIT + "/queues/%2F/" + quote(name, safe=""))
+
+
+def ack_count(name):
+    return rabbit_queue(name).get("message_stats", {}).get("ack", 0)
+
+
+def topology():
+    nodes = req(RABBIT + "/nodes")
+    if len(nodes) != 2 or not all(n["running"] for n in nodes):
+        return False
+    for name, (dlq, key) in QUEUES.items():
+        q = rabbit_queue(name)
+        d = rabbit_queue(dlq)
+        if not (q["durable"] and d["durable"] and q["consumers"] >= 1
+                and q["arguments"]["x-dead-letter-exchange"] == "pedidos.dlx"
+                and q["arguments"]["x-dead-letter-routing-key"] == key):
+            return False
+    return (req(RABBIT + "/exchanges/%2F/pedidos.exchange")["type"] == "direct"
+            and req(RABBIT + "/exchanges/%2F/pedidos.topic")["type"] == "topic")
+
+
+def topics():
+    for topic in ("pedidos.eventos.v1", "pedidos.auditoria.v1"):
+        data = req(KAFKA + "/topics/" + topic)
+        if (len(data["partitions"]) != 3 or
+                any(len(p["replicas"]) != 3 or len(p["isr"]) < 2 for p in data["partitions"])):
+            return False
+    return True
+
+
+def zk_quorum():
+    modes = []
+    for n in range(1, 4):
+        # srvr es una consulta de estado, no cambia los datos del servidor.
+        out = subprocess.run(
+            ["docker", "compose", "exec", "-T", f"zookeeper-{n}", "bash", "-lc",
+             "timeout 8 bash -c 'exec 3<>/dev/tcp/127.0.0.1/2181; printf srvr >&3; cat <&3'"],
+            capture_output=True, text=True, timeout=15,
+        ).stdout
+        if "Mode: leader" in out:
+            modes.append("leader")
+        elif "Mode: follower" in out:
+            modes.append("follower")
+    return modes.count("leader") == 1 and modes.count("follower") == 2
+
+
+def create(desc):
+    return req(API + "/pedidos", "POST", {"descripcion": desc})["id"]
+
+
+def decide(order, action):
+    req(API + f"/pedidos/{order}/{action}", "PUT", {"comentario": "Prueba EFT"})
+
+
+def dlq_has(name, marker):
+    # Se usa ack_requeue_true para inspeccionar sin borrar el mensaje de error.
+    rows = req(RABBIT + "/queues/%2F/" + quote(name, safe="") + "/get", "POST", {
+        "count": 100, "ackmode": "ack_requeue_true", "encoding": "auto", "truncate": 50000
+    })
+    return any(marker in row.get("payload", "") for row in rows)
+
+
+if __name__ == "__main__":
+    wait("ZooKeeper: 1 lider y 2 seguidores", zk_quorum)
+    wait("RabbitMQ: 2 nodos, 3 colas con consumidores, 3 DLQ, Direct y Topic", topology)
+    wait("Kafka: 2 topicos con 3 particiones y 3 replicas cada uno", topics)
+    wait("Kafka UI", lambda: req("http://127.0.0.1:8090/"))
+    wait("Backend", lambda: req(API + "/actuator/health")["status"] == "UP")
+    initial = {q: ack_count(q) for q in QUEUES}
+    marker = uuid.uuid4().hex[:12]
+    order1 = create("EFT normal " + marker)
+    decide(order1, "aprobar")
+    order2 = create("EFT normal " + marker)
+    decide(order2, "rechazar")
+    wait("ACK de mensajes validos en los tres flujos", lambda: all(
+        ack_count(q) > before for q, before in initial.items()))
+    wait("Auditoria Kafka: creacion y aprobacion", lambda: req(
+        "http://127.0.0.1:8084/auditoria/eventos?pedidoId=" + str(order1)
+    )["totalElements"] >= 2)
+    wait("Reporteria Kafka", lambda: req("http://127.0.0.1:8083/reportes/metricas")["totalEventos"] >= 4)
+
+    # La palabra ERROR activa el fallo controlado existente, no una falla inventada.
+    error = "ERROR EFT " + marker
+    decide(create(error), "aprobar")
+    decide(create(error), "rechazar")
+    for dlq, _ in QUEUES.values():
+        wait("Mensaje rechazado tras reintentos en " + dlq, lambda name=dlq: dlq_has(name, marker))
+    print("PRUEBA E2E COMPLETADA", flush=True)

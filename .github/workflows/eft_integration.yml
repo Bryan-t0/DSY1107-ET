@@ -1,0 +1,37 @@
+name: EFT Integration
+on:
+  push:
+    branches: [feature/eft]
+    paths:
+      - 'docker-compose.yml'
+      - '**/*.java'
+      - '**/pom.xml'
+      - '**/src/main/resources/**'
+      - 'scripts/verify-eft.py'
+      - '.github/workflows/eft_integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eft-integration-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar Compose
+        run: docker compose --profile app config --quiet
+      - name: Iniciar infraestructura y microservicios
+        run: docker compose --profile app up -d --build
+      - name: Verificar integracion
+        run: python3 scripts/verify-eft.py
+      - name: Estado y registros de contenedores
+        if: always()
+        run: |
+          docker compose --profile app ps -a
+          docker compose --profile app logs --tail=60
+      - name: Detener entorno temporal de CI
+        if: always()
+        run: docker compose --profile app down -v
