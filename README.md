@@ -1,4 +1,4 @@
-# DSY1107 · EV3 · Pedidos360
+# DSY1107 · ET · Pedidos360
 
 Evolución de EV2 con Kafka para reportería y auditoría. Angular, Spring Boot 3.5.5 / Java 21, MySQL, Cognito y RabbitMQ. La pauta recibida se titula EP5; EV3 es el nombre acordado para la entrega.
 
