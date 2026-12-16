@@ -1,0 +1,95 @@
+name: pedidos360-cloud
+x-auth: &auth
+  SPRING_PROFILES_ACTIVE: cloud
+  COGNITO_ISSUER: "${COGNITO_ISSUER:?Falta issuer de Cognito}"
+  COGNITO_CLIENT_ID: "${COGNITO_CLIENT_ID:?Falta client ID de Cognito}"
+  CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:?Falta origen HTTPS del frontend}"
+  RABBITMQ_PASSWORD: "${EFT_RABBIT_PASSWORD:?Falta clave RabbitMQ}"
+  JAVA_TOOL_OPTIONS: "-Xms64m -Xmx384m"
+x-db: &db
+  DB_USERNAME: "${EFT_DB_USERNAME:?Falta usuario RDS}"
+  DB_PASSWORD: "${EFT_DB_PASSWORD:?Falta clave RDS}"
+  SPRING_DATASOURCE_USERNAME: "${EFT_DB_USERNAME:?Falta usuario RDS}"
+  SPRING_DATASOURCE_PASSWORD: "${EFT_DB_PASSWORD:?Falta clave RDS}"
+x-deps: &deps
+  rabbitmq-1: {condition: service_healthy}
+  kafka-1: {condition: service_healthy}
+  kafka-2: {condition: service_healthy}
+  kafka-3: {condition: service_healthy}
+
+services:
+  # En nube se utiliza RDS en vez de este contenedor de desarrollo.
+  mysql:
+    profiles: [local-db]
+  rabbitmq-1:
+    environment:
+      RABBITMQ_DEFAULT_PASS: "${EFT_RABBIT_PASSWORD:?Falta clave RabbitMQ}"
+      RABBITMQ_ERLANG_COOKIE: "${EFT_RABBIT_COOKIE:?Falta cookie RabbitMQ}"
+  rabbitmq-2:
+    environment:
+      RABBITMQ_DEFAULT_PASS: "${EFT_RABBIT_PASSWORD:?Falta clave RabbitMQ}"
+      RABBITMQ_ERLANG_COOKIE: "${EFT_RABBIT_COOKIE:?Falta cookie RabbitMQ}"
+
+  backend:
+    restart: unless-stopped
+    # El security group solo permite este puerto desde el ALB interno.
+    ports: !override ["0.0.0.0:8080:8080"]
+    depends_on: !override
+      <<: *deps
+    environment:
+      <<: [*auth, *db]
+      DB_URL: "jdbc:mysql://${EFT_RDS_HOST:?Falta endpoint RDS}:3306/backend?createDatabaseIfNotExist=true&sslMode=REQUIRED&serverTimezone=UTC"
+  notifications-service:
+    restart: unless-stopped
+    depends_on: !override
+      <<: *deps
+    environment:
+      <<: *auth
+      # Estos servicios no usan JPA ni requieren una base de datos.
+      DB_URL: ""
+      DB_USERNAME: ""
+      DB_PASSWORD: ""
+      SPRING_DATASOURCE_USERNAME: ""
+      SPRING_DATASOURCE_PASSWORD: ""
+  rabbitmq-admin:
+    restart: unless-stopped
+    depends_on: !override
+      <<: *deps
+    environment:
+      <<: *auth
+      # Estos servicios no usan JPA ni requieren una base de datos.
+      DB_URL: ""
+      DB_USERNAME: ""
+      DB_PASSWORD: ""
+      SPRING_DATASOURCE_USERNAME: ""
+      SPRING_DATASOURCE_PASSWORD: ""
+  reporting-service:
+    restart: unless-stopped
+    # El security group solo permite este puerto desde el ALB interno.
+    ports: !override ["0.0.0.0:8083:8083"]
+    depends_on: !override
+      <<: *deps
+    environment:
+      <<: [*auth, *db]
+      DB_URL: "jdbc:mysql://${EFT_RDS_HOST:?Falta endpoint RDS}:3306/reporting_service?createDatabaseIfNotExist=true&sslMode=REQUIRED&serverTimezone=UTC"
+  audit-service:
+    restart: unless-stopped
+    # El security group solo permite este puerto desde el ALB interno.
+    ports: !override ["0.0.0.0:8084:8084"]
+    depends_on: !override
+      <<: *deps
+    environment:
+      <<: [*auth, *db]
+      DB_URL: "jdbc:mysql://${EFT_RDS_HOST:?Falta endpoint RDS}:3306/audit_service?createDatabaseIfNotExist=true&sslMode=REQUIRED&serverTimezone=UTC"
+  kafka-admin:
+    restart: unless-stopped
+    depends_on: !override
+      <<: *deps
+    environment:
+      <<: *auth
+      # Estos servicios no usan JPA ni requieren una base de datos.
+      DB_URL: ""
+      DB_USERNAME: ""
+      DB_PASSWORD: ""
+      SPRING_DATASOURCE_USERNAME: ""
+      SPRING_DATASOURCE_PASSWORD: ""

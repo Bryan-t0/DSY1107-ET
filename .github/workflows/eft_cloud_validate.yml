@@ -1,0 +1,40 @@
+name: EFT Cloud Validate
+on:
+  push:
+    branches: [feature/eft]
+    paths:
+      - 'terraform/eft-cloud/**'
+      - 'docker-compose.cloud.yml'
+      - 'docker-compose.yml'
+      - '.github/workflows/eft_cloud_validate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Validar Terraform sin credenciales AWS
+        working-directory: terraform/eft-cloud
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+      - name: Validar Compose de nube sin desplegar
+        env:
+          EFT_RDS_HOST: db.example.invalid
+          EFT_DB_USERNAME: validate-user
+          EFT_DB_PASSWORD: validate-only
+          EFT_RABBIT_PASSWORD: validate-only
+          EFT_RABBIT_COOKIE: validate-only
+          COGNITO_ISSUER: https://cognito-idp.us-east-1.amazonaws.com/example
+          COGNITO_CLIENT_ID: validate-only
+          CORS_ALLOWED_ORIGINS: https://frontend.example.invalid
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.cloud.yml --profile app config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.cloud.yml --profile app config --services | tee services.txt
+          if grep -qx mysql services.txt; then
+            echo 'MySQL local no debe iniciarse en nube'
+            exit 1
+          fi

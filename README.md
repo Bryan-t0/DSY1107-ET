@@ -44,3 +44,7 @@ Componentes nuevos: event-contracts (biblioteca DTO), reporting-service, audit-s
 - Workflow [EFT Integration](.github/workflows/eft_integration.yml): ejecuta la prueba en GitHub Actions sin AWS ni cambios en datos del alumno.
 
 El perfil local no valida Cognito. El despliegue cloud y la autenticación real requieren comprobación independiente.
+
+## Despliegue EFT cloud (pendiente de AWS)
+
+[Guía de despliegue, arquitectura, seguridad y evidencias pendientes](docs/DESPLIEGUE-EFT-CLOUD.md). Terraform en `terraform/eft-cloud`; Compose de nube separado del entorno local. Validación automatizada sin crear recursos AWS en el workflow `EFT Cloud Validate`.
