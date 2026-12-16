@@ -43,6 +43,7 @@
 
         <button
           *ngIf="!autenticado"
+          [disabled]="!configLista || iniciandoSesion"
           (click)="login()">
 
           Iniciar sesión
@@ -334,7 +335,8 @@
     </p>
 
     <button
-      (click)="login()">
+      [disabled]="!configLista || iniciandoSesion"
+          (click)="login()">
 
       Iniciar sesión con Cognito
 

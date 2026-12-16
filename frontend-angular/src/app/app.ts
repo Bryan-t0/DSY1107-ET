@@ -32,6 +32,8 @@ export class App implements OnInit {
 
   // Modo real de autenticación con Cognito
   modoLocal = false;
+  configLista = false;
+  iniciandoSesion = false;
 
   rolLocal: 'SOLICITANTE' | 'APROBADOR' =
     'SOLICITANTE';
@@ -45,8 +47,7 @@ export class App implements OnInit {
   redirectUri =
     'http://localhost:5173/';
 
-  accessToken =
-    sessionStorage.getItem('access_token') || '';
+  accessToken = '';
 
   descripcion = '';
   comentario = '';
@@ -74,9 +75,15 @@ export class App implements OnInit {
       this.redirectUri = config.redirectUri || this.redirectUri;
       // La demostración sin JWT se habilita explícitamente; no es el modo de despliegue.
       this.modoLocal = config.modoLocal === true;
+      if (!this.modoLocal && (!this.cognitoDomain.startsWith('https://') ||
+          !this.clientId || this.redirectUri !== window.location.origin + '/')) {
+        throw new Error('Configuración de Cognito inválida');
+      }
+      this.configLista = true;
       this.cdr.markForCheck();
     } catch {
       this.error = 'No se pudo cargar config.json. Revisa la configuración antes de iniciar sesión.';
+      this.cdr.markForCheck();
       return;
     }
 
@@ -88,35 +95,45 @@ export class App implements OnInit {
       return;
     }
 
-    const params =
-      new URLSearchParams(
-        window.location.search
-      );
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
 
-    const code =
-      params.get('code');
-
-    if (
-      code &&
-      !this.accessToken
-    ) {
-
-      this.intercambiarCodigo(code);
+    if (params.has('error')) {
+      this.limpiarTransaccion();
+      this.error = 'Cognito no autorizó el inicio de sesión. Vuelve a intentarlo.';
+      window.history.replaceState({}, document.title, window.location.pathname);
+      this.cdr.markForCheck();
+      return;
+    }
+    if (code) {
+      const esperado = sessionStorage.getItem('oauth_state');
+      const recibido = params.get('state');
+      window.history.replaceState({}, document.title, window.location.pathname);
+      if (!esperado || recibido !== esperado) {
+        this.limpiarTransaccion();
+        this.error = 'La respuesta OAuth no coincide con la solicitud de inicio de sesión.';
+        this.cdr.markForCheck();
+        return;
+      }
+      await this.intercambiarCodigo(code);
+      return;
     }
 
-    if (this.accessToken) {
-
+    const guardado = sessionStorage.getItem('access_token') || '';
+    if (this.tokenVigente(guardado)) {
+      this.accessToken = guardado;
       this.cargarPedidos();
+    } else {
+      sessionStorage.removeItem('access_token');
     }
+    this.cdr.markForCheck();
   }
 
   get autenticado(): boolean {
 
-    if (this.modoLocal) {
-      return true;
-    }
-
-    return !!this.accessToken;
+    if (!this.configLista) return false;
+    if (this.modoLocal) return true;
+    return this.tokenVigente(this.accessToken);
   }
 
   get grupos(): string[] {
@@ -175,9 +192,8 @@ export class App implements OnInit {
 
   async login(): Promise<void> {
 
-    if (this.modoLocal) {
-      return;
-    }
+    if (this.modoLocal || !this.configLista || this.iniciandoSesion) return;
+    this.iniciandoSesion = true;
 
     const verifier =
       this.generarVerifier();
@@ -187,19 +203,28 @@ export class App implements OnInit {
       verifier
     );
 
-    const challenge =
-      await this.generarChallenge(
-        verifier
-      );
+    const state = this.generarVerifier();
+    sessionStorage.setItem('oauth_state', state);
+    let challenge: string;
+    try {
+      challenge = await this.generarChallenge(verifier);
+    } catch {
+      this.limpiarTransaccion();
+      this.iniciandoSesion = false;
+      this.error = 'No se pudo preparar PKCE. Usa HTTPS o localhost.';
+      this.cdr.markForCheck();
+      return;
+    }
 
     const url =
-      `${this.cognitoDomain}/login`
+      `${this.cognitoDomain}/oauth2/authorize`
       + `?client_id=${encodeURIComponent(this.clientId)}`
       + `&response_type=code`
       + `&scope=openid+email+profile`
       + `&redirect_uri=${encodeURIComponent(this.redirectUri)}`
       + `&code_challenge_method=S256`
-      + `&code_challenge=${challenge}`;
+      + `&code_challenge=${challenge}`
+      + `&state=${encodeURIComponent(state)}`;
 
     window.location.href = url;
   }
@@ -210,7 +235,8 @@ export class App implements OnInit {
       return;
     }
 
-    sessionStorage.clear();
+    sessionStorage.removeItem('access_token');
+    this.limpiarTransaccion();
 
     this.accessToken = '';
 
@@ -492,7 +518,7 @@ export class App implements OnInit {
 
     if (
       !this.modoLocal &&
-      this.accessToken
+      this.tokenVigente(this.accessToken)
     ) {
 
       headers =
@@ -514,13 +540,13 @@ export class App implements OnInit {
         'code_verifier'
       );
 
+    this.limpiarTransaccion();
     if (!verifier) {
-
-      this.error =
-        'No se encontró code_verifier';
-
+      this.error = 'No se encontró code_verifier';
+      this.cdr.markForCheck();
       return;
     }
+    this.iniciandoSesion = true;
 
     const body =
       new URLSearchParams();
@@ -581,48 +607,36 @@ export class App implements OnInit {
         );
       }
 
-      sessionStorage.setItem(
-        'access_token',
-        data.access_token
-      );
-
-      if (
-        data.id_token
-      ) {
-
-        sessionStorage.setItem(
-          'id_token',
-          data.id_token
-        );
+      if (typeof data.access_token !== 'string' || !this.tokenVigente(data.access_token)) {
+        throw new Error('El access token recibido no es válido para esta aplicación');
       }
-
-      if (
-        data.refresh_token
-      ) {
-
-        sessionStorage.setItem(
-          'refresh_token',
-          data.refresh_token
-        );
-      }
+      sessionStorage.setItem('access_token', data.access_token);
 
       this.accessToken =
         data.access_token;
-
-      window.history.replaceState(
-        {},
-        document.title,
-        window.location.pathname
-      );
 
       this.cargarPedidos();
 
     } catch (error) {
 
-      this.error =
-        `Error Cognito: ${error}`;
+      this.error = 'No se pudo iniciar sesión con Cognito. Vuelve a intentarlo.';
+    } finally {
+      this.iniciandoSesion = false;
       this.cdr.markForCheck();
     }
+  }
+
+  private limpiarTransaccion(): void {
+    ['code_verifier', 'oauth_state', 'id_token', 'refresh_token'].forEach(
+      key => sessionStorage.removeItem(key)
+    );
+  }
+
+  // Solo orienta la interfaz y descubre sesiones expiradas; la firma se verifica en API Gateway y Spring.
+  private tokenVigente(token: string): boolean {
+    const payload = this.decodificarToken(token);
+    return payload?.token_use === 'access' && payload.client_id === this.clientId
+      && typeof payload.exp === 'number' && payload.exp > Math.floor(Date.now() / 1000);
   }
 
   private decodificarToken(
