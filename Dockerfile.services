@@ -1,7 +1,10 @@
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 WORKDIR /source
 COPY . .
-RUN mvn -B -ntp package -DskipTests
+RUN for attempt in 1 2 3; do \
+      if mvn -B -ntp -U package -DskipTests; then exit 0; fi; \
+      sleep $((attempt * 15)); \
+    done; exit 1
 ARG MODULE=backend
 RUN cp ${MODULE}/target/*.jar /app.jar
 FROM eclipse-temurin:21-jre

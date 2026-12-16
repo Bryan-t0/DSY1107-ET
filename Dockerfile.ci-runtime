@@ -1,0 +1,6 @@
+# CI solamente: el reactor Maven se compila una vez en el runner.
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+ARG MODULE=backend
+COPY ${MODULE}/target/*.jar app.jar
+ENTRYPOINT ["java","-jar","app.jar"]

@@ -4,6 +4,10 @@ on:
     branches: [feature/eft]
     paths:
       - 'docker-compose.yml'
+      - 'docker-compose.ci.yml'
+      - 'Dockerfile.ci-runtime*'
+      - 'Dockerfile.services'
+      - '.dockerignore'
       - '**/*.java'
       - '**/pom.xml'
       - '**/src/main/resources/**'
@@ -21,10 +25,28 @@ jobs:
   integration:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
     steps:
       - uses: actions/checkout@v4
       - name: Validar Compose
-        run: docker compose --profile app config --quiet
+        run: |
+          docker compose -f docker-compose.yml --profile app config --quiet
+          docker compose --profile app config --quiet
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Compilar todos los modulos una vez con cache Maven
+        run: |
+          if ! mvn -B -ntp -o package -DskipTests; then
+            for attempt in 1 2 3; do
+              if mvn -B -ntp -U package -DskipTests; then exit 0; fi
+              sleep $((attempt * 15))
+            done
+            exit 1
+          fi
       - name: Iniciar infraestructura y microservicios
         run: docker compose --profile app up -d --build
       - name: Verificar integracion
