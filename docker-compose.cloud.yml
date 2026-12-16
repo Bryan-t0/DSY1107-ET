@@ -18,14 +18,18 @@ x-deps: &deps
   kafka-3: {condition: service_healthy}
 
 services:
+  kafka-ui:
+    restart: unless-stopped
   # En nube se utiliza RDS en vez de este contenedor de desarrollo.
   mysql:
     profiles: [local-db]
   rabbitmq-1:
+    restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_PASS: "${EFT_RABBIT_PASSWORD:?Falta clave RabbitMQ}"
       RABBITMQ_ERLANG_COOKIE: "${EFT_RABBIT_COOKIE:?Falta cookie RabbitMQ}"
   rabbitmq-2:
+    restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_PASS: "${EFT_RABBIT_PASSWORD:?Falta clave RabbitMQ}"
       RABBITMQ_ERLANG_COOKIE: "${EFT_RABBIT_COOKIE:?Falta cookie RabbitMQ}"
