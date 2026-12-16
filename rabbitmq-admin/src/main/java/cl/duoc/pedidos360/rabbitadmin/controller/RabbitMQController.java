@@ -59,7 +59,8 @@ public class RabbitMQController {
 
   @PostMapping("/exchanges")
   public ResponseEntity<?> createExchange(
-      @RequestParam String exchangeName) {
+      @RequestParam String exchangeName,
+      @RequestParam(defaultValue = "direct") String type) {
 
     if (isInvalid(exchangeName)) {
       return ResponseEntity
@@ -67,9 +68,10 @@ public class RabbitMQController {
           .body("El nombre del exchange es obligatorio");
     }
 
-    manager.createExchange(
-        exchangeName.trim()
-    );
+    if (!java.util.Set.of("direct", "topic").contains(type)) {
+      return ResponseEntity.badRequest().body("Tipo permitido: direct o topic");
+    }
+    manager.createExchange(exchangeName.trim(), type);
 
     return ResponseEntity
         .status(201)

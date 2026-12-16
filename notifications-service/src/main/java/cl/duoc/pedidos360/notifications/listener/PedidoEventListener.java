@@ -1,6 +1,6 @@
 package cl.duoc.pedidos360.notifications.listener;
 
-import cl.duoc.pedidos360.notifications.config.RabbitMessagingConfig;
+import cl.duoc.pedidos360.events.RabbitRoutes;
 import com.rabbitmq.client.Channel;
 
 import java.io.IOException;
@@ -19,10 +19,9 @@ public class PedidoEventListener {
       LoggerFactory.getLogger(PedidoEventListener.class);
 
   private static final int MAX_INTENTOS = 3;
-//El método está escuchando pedidos.events.queue, por eso este es nuestro consumidor
+// Consume los tres flujos de negocio: eventos generales, aprobaciones y rechazos.
   @RabbitListener(
-      queues = RabbitMessagingConfig.PEDIDOS_QUEUE,
-      // queues cola principal
+      queues = {RabbitRoutes.EVENTS_QUEUE, RabbitRoutes.APPROVED_QUEUE, RabbitRoutes.REJECTED_QUEUE},
       containerFactory = "rabbitListenerContainerFactory"
   )
   public void recibir(
@@ -40,7 +39,8 @@ public class PedidoEventListener {
       try {
 
         log.info(
-            "Procesando mensaje. Intento {}/{}: {}",
+            "Procesando cola={} intento {}/{}: {}",
+            message.getMessageProperties().getConsumerQueue(),
             intento,
             MAX_INTENTOS,
             mensaje
@@ -75,7 +75,8 @@ public class PedidoEventListener {
     }
 
     log.error(
-        "Mensaje rechazado despues de {} intentos. Se enviara a DLQ: {}",
+        "Mensaje rechazado en cola={} despues de {} intentos. Se enviara a su DLQ: {}",
+        message.getMessageProperties().getConsumerQueue(),
         MAX_INTENTOS,
         mensaje
     );

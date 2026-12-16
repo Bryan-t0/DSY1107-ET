@@ -1,5 +1,6 @@
 package cl.duoc.pedidos360.messaging;
 import cl.duoc.pedidos360.events.PedidoEvent;
+import cl.duoc.pedidos360.events.RabbitRoutes;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +28,8 @@ public class OutboxDelivery {
                 if (destination.equals("rabbitmq")) {
                     var event=mapper.readValue(row.payload,PedidoEvent.class);
                     var confirmation=new CorrelationData(row.eventId);
-                    rabbit.convertAndSend(RabbitMessagingConfig.PEDIDOS_EXCHANGE,RabbitMessagingConfig.PEDIDOS_ROUTING_KEY,
+                    var route=RabbitRoutes.forEvent(event.tipo());
+                    rabbit.convertAndSend(route.exchange(),route.key(),
                         event.tipo()+"|id="+event.pedidoId()+"|descripcion="+event.descripcion()+"|estado="+event.estado(),confirmation);
                     var ack=confirmation.getFuture().get(5,TimeUnit.SECONDS);
                     if (!ack.isAck() || confirmation.getReturned()!=null) throw new IllegalStateException("RabbitMQ no confirmo una ruta valida");
