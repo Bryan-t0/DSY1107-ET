@@ -47,7 +47,7 @@ Este guion debe adaptarse al estado real de la nube: si todavía no se ha desple
 
 **¿Cómo se evita perder eventos al guardar un pedido?** Guardamos el pedido y sus entregas pendientes en la tabla outbox en la misma transacción. Luego se publican los eventos a RabbitMQ y Kafka; si falla la entrega, se reintenta. Como puede haber duplicados, los consumidores Kafka deduplican por eventId. No es garantía universal de exactamente una vez.
 
-**¿Dónde está la base de datos?** MySQL local para la prueba sin nube. En cloud se ha preparado RDS MySQL privado accesible desde la EC2 de aplicación. No presentar RDS como operativo si aún no se desplegó.
+**¿Dónde está la base de datos?** MySQL local para la prueba sin nube. En cloud se desplegó RDS MySQL privado accesible desde la EC2 de aplicación. Verificar su estado antes de la demostración.
 
 **¿Para qué sirven los administradores?** Rabbit Admin crea y elimina exchanges, colas y bindings e inspecciona DLQ. Kafka Admin utiliza AdminClient para crear/eliminar tópicos, cambiar configuración, aumentar particiones y consultar grupos. No borrar recursos de negocio en la demo: usar nombres temporales.
 
@@ -56,7 +56,7 @@ Este guion debe adaptarse al estado real de la nube: si todavía no se ha desple
 ## Checklist antes de iniciar
 - Credenciales y sesión válidas; no mostrar passwords o JWT.
 - Tener abiertos Angular, API Gateway, Cognito, terminal Compose, RabbitMQ y Kafka UI.
-- Confirmar que el entorno corresponde a la rama EFT.
+- Confirmar que el entorno corresponde a la revisión ET de `main`.
 - Probar primero la solicitud del solicitante y la aprobación del aprobador.
 - Capturar errores reales y solucionar antes de la presentación.
 - Practicar con preguntas desordenadas y explicar cada decisión en palabras propias.
