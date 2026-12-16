@@ -4,8 +4,8 @@ variable "aws_region" {
 }
 variable "instance_type" {
   type        = string
-  default     = "t3.xlarge"
-  description = "Nodo de laboratorio para los contenedores; 16 GiB recomendado."
+  default     = "t3.large"
+  description = "Nodo del laboratorio (8 GiB), utilizado en el despliegue EFT. Revisar cuotas y capacidad antes de cambiarlo."
 }
 variable "key_name" {
   type        = string
