@@ -9,10 +9,10 @@ Bryan Torres y Ángel Estay · Pedidos360
 |---|---:|---|---|
 | Backend completo | 11% | Spring Boot, seis servicios, Maven verify y E2E de pedidos | Integración local validada |
 | Frontend completo | 9% | Angular, CRUD, roles y analítica, compilación y 4 pruebas unitarias | Compilación, unidad, navegador simulado y navegador con Docker real validados |
-| Frontend + IDaaS | 6% | OAuth 2.0 Authorization Code con PKCE S256, state, OIDC y envío de access token | PKCE/state simulado comprobado; Cognito real pendiente |
-| Backend + IDaaS | 6% | Resource Server, issuer, client_id, token_use, roles | 24 pruebas Java aprobadas, incluyendo claims y roles; Cognito real pendiente |
-| Base de datos cloud | 6% | Entidades, repositorios JPA, propiedades RDS, Terraform | MySQL local funcional; RDS real pendiente |
-| Compose RabbitMQ cloud | 8% | Dos nodos, cluster formation, configuración de red | Clúster local validado; AWS pendiente |
+| Frontend + IDaaS | 6% | OAuth 2.0 Authorization Code con PKCE S256, state, OIDC y envío de access token | PKCE/state simulado; login real SOLICITANTE observado |
+| Backend + IDaaS | 6% | Resource Server, issuer, client_id, token_use, roles | 24 pruebas Java aprobadas; acceso real SOLICITANTE observado; 403 real por comprobar |
+| Base de datos cloud | 6% | Entidades, repositorios JPA, propiedades RDS, Terraform | MySQL local funcional; RDS privado disponible durante el despliegue AWS |
+| Compose RabbitMQ cloud | 8% | Dos nodos, cluster formation, configuración de red | Clúster local y dos nodos en AWS verificados |
 | Produce/consume RabbitMQ | 12% | Backend outbox, notifications-service, tres colas/ACK | E2E validado |
 | Manejo DLQ + logs | 6% | DLX, tres DLQ, tres intentos, NACK sin requeue; inspección no destructiva desde Rabbit Admin | E2E validado: DLQ y logs de inspección no destructiva |
 | Rabbit Admin | 6% | Crear/eliminar exchanges, colas y bindings; Direct/Topic | E2E validado: creación y eliminación de cola, exchange y binding |
@@ -41,4 +41,4 @@ No asignar nota estimada como resultado real: el docente decide el nivel y requi
 | Dos tópicos 3x3 | 9% | Kafka UI: pedidos.eventos.v1 y pedidos.auditoria.v1, 3 particiones/3 réplicas cada uno |
 | Kafka UI | 6% | Kafka UI: brokers, topics, consumer groups y lag |
 
-La infraestructura cloud está preparada en Terraform pero no ejecutada por falta de créditos. Los resultados locales no sustituyen la demostración cloud de los indicadores que explícitamente la exigen. Las APIs administrativas quedan restringidas a la máquina de aplicación/túneles SSH, no a la entrada pública de la aplicación.
+La infraestructura cloud se desplegó el 16-12-2026; requiere una sesión AWS Academy activa para repetir la demostración. Se observaron 401 sin JWT, login SOLICITANTE y creación de un pedido; la prueba cloud de APROBADOR y 403 sigue pendiente. Los resultados locales no sustituyen la demostración cloud de los indicadores que explícitamente la exigen. Las APIs administrativas quedan restringidas a la máquina de aplicación/túneles SSH, no a la entrada pública de la aplicación.
