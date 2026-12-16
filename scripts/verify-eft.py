@@ -6,11 +6,13 @@ import subprocess
 import time
 import urllib.request
 import uuid
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
+from urllib.error import HTTPError
 
 API = "http://127.0.0.1:8080"
 RABBIT = "http://127.0.0.1:15674/api"
 KAFKA = "http://127.0.0.1:8085/kafka"
+RABBIT_ADMIN = "http://127.0.0.1:8082/api/rabbitmq"
 QUEUES = {
     "pedidos.events.queue": ("pedidos.dlq", "pedidos.error"),
     "pedidos.aprobaciones.queue": ("pedidos.aprobaciones.dlq", "pedidos.aprobaciones.error"),
@@ -95,6 +97,49 @@ def zk_quorum():
     return modes.count("leader") == 1 and modes.count("follower") == 2
 
 
+def rabbit_admin_test(marker):
+    q, x, key = "eft.test." + marker, "eft.exchange." + marker, "eft.key"
+    params = lambda **values: "?" + urlencode(values)
+    binding = params(queueName=q, exchangeName=x, routingKey=key)
+    req(RABBIT_ADMIN + "/queues" + params(queueName=q), "POST")
+    try:
+        req(RABBIT_ADMIN + "/exchanges" + params(exchangeName=x, type="topic"), "POST")
+        try:
+            req(RABBIT_ADMIN + "/bindings" + binding, "POST")
+            links = req(RABBIT + "/bindings/%2F/e/" + quote(x, safe="") + "/q/" + quote(q, safe=""))
+            assert any(link["routing_key"] == key for link in links), "No figura binding creado"
+            assert req(RABBIT + "/exchanges/%2F/" + quote(x, safe=""))["type"] == "topic"
+            req(RABBIT_ADMIN + "/bindings" + binding, "DELETE")
+            assert req(RABBIT + "/bindings/%2F/e/" + quote(x, safe="") + "/q/" + quote(q, safe="")) == []
+        finally:
+            req(RABBIT_ADMIN + "/exchanges/" + quote(x, safe=""), "DELETE")
+    finally:
+        req(RABBIT_ADMIN + "/queues/" + quote(q, safe=""), "DELETE")
+    for url in (RABBIT + "/queues/%2F/" + quote(q, safe=""), RABBIT + "/exchanges/%2F/" + quote(x, safe="")):
+        try:
+            req(url)
+        except HTTPError as ex:
+            assert ex.code == 404
+        else:
+            raise AssertionError("No se elimino " + url)
+    print("OK: Rabbit Admin creo y elimino cola, exchange Topic y binding", flush=True)
+
+
+def kafka_admin_test(marker):
+    name = "pedidos.eft.test." + marker
+    url = KAFKA + "/topics/" + name
+    req(KAFKA + "/topics", "POST", {"name": name, "partitions": 1, "replicationFactor": 3, "configs": {"retention.ms": "120000"}})
+    try:
+        assert len(req(url)["partitions"]) == 1
+        req(url + "/configs", "PUT", {"retention.ms": "240000"})
+        req(url + "/partitions", "PUT", {"total": 3})
+        wait("Kafka Admin modifica configuracion y particiones", lambda:
+             len(req(url)["partitions"]) == 3 and req(url)["configs"]["retention.ms"] == "240000", seconds=45)
+    finally:
+        req(url, "DELETE")
+    wait("Kafka Admin elimina topico temporal", lambda: name not in req(KAFKA + "/topics"), seconds=45)
+
+
 def create(desc):
     return req(API + "/pedidos", "POST", {"descripcion": desc})["id"]
 
@@ -136,4 +181,13 @@ if __name__ == "__main__":
     decide(create(error), "rechazar")
     for dlq, _ in QUEUES.values():
         wait("Mensaje rechazado tras reintentos en " + dlq, lambda name=dlq: dlq_has(name, marker))
+    for dlq, _ in QUEUES.values():
+        rows = req(RABBIT_ADMIN + "/dlq/inspect?" + urlencode({"queueName": dlq}), "POST")
+        assert rows and any(row["eventId"] != "sin-id" and row["causa"] == "rejected" for row in rows)
+        wait("DLQ conserva mensaje tras inspeccion: " + dlq, lambda name=dlq: dlq_has(name, marker))
+    logs = subprocess.run(["docker", "compose", "logs", "rabbitmq-admin"], capture_output=True, text=True, check=True).stdout
+    assert all("DLQ_INSPECTED cola=" + dlq in logs for dlq, _ in QUEUES.values()), "Faltan logs de inspeccion DLQ"
+    print("OK: mensajes inspeccionados y registrados desde las tres DLQ, sin eliminarlos", flush=True)
+    rabbit_admin_test(marker)
+    kafka_admin_test(marker)
     print("PRUEBA E2E COMPLETADA", flush=True)

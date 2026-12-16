@@ -48,3 +48,10 @@ El perfil local no valida Cognito. El despliegue cloud y la autenticación real 
 ## Despliegue EFT cloud (pendiente de AWS)
 
 [Guía de despliegue, arquitectura, seguridad y evidencias pendientes](docs/DESPLIEGUE-EFT-CLOUD.md). Terraform en `terraform/eft-cloud`; Compose de nube separado del entorno local. Validación automatizada sin crear recursos AWS en el workflow `EFT Cloud Validate`.
+
+## Entrega y defensa EFT
+
+- [Lista de cotejo EFT: encargo (20%) y defensa (80%)](docs/PAUTA-EFT.md).
+- [Guion de demostración y preguntas de defensa](docs/DEFENSA-EFT.md).
+- [Bitácora de evidencias y pruebas EFT](docs/VALIDACION-EFT.md).
+- La entrega formal indicada en la pauta es la URL del código GitHub (en AVA y al docente). El informe adicional, si se solicita, debe usar resultados reales.

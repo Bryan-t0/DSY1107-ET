@@ -167,6 +167,11 @@ public class SecurityConfig {
                 issuer
             );
 
+    decoder.setJwtValidator(tokenValidator());
+    return decoder;
+  }
+
+  OAuth2TokenValidator<Jwt> tokenValidator() {
     OAuth2TokenValidator<Jwt> defaults =
         JwtValidators
             .createDefaultWithIssuer(
@@ -194,15 +199,6 @@ public class SecurityConfig {
     OAuth2TokenValidator<Jwt> tokenUseValidator =
         new JwtClaimValidator<String>("token_use", "access"::equals);
 
-    decoder.setJwtValidator(
-        new DelegatingOAuth2TokenValidator<>(
-            defaults,
-            clientValidator,
-            audienceValidator,
-            tokenUseValidator
-        )
-    );
-
-    return decoder;
+    return new DelegatingOAuth2TokenValidator<>(defaults, clientValidator, audienceValidator, tokenUseValidator);
   }
 }
