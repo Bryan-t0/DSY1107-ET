@@ -83,6 +83,23 @@ Desde Windows, publicar el frontend en Amplify:
 
 Crear dos usuarios de prueba en el pool de Cognito: uno miembro de SOLICITANTE y otro APROBADOR. Establecer contraseñas privadas y realizar el primer acceso para cambiarlas. Revisar los targets saludables en el ALB y que el VPC Link esté AVAILABLE.
 
+## Verificación funcional de Gateway y roles
+
+Tras confirmar el acceso HTTPS, iniciar sesión con cada usuario. Copiar los access tokens de los usuarios de prueba únicamente a la entrada oculta del siguiente script ejecutado en tu propia terminal. No pegarlos en el chat ni incluirlos en capturas. El script crea un pedido de demostración, intenta aprobarlo con el solicitante, después lo aprueba correctamente con el aprobador y comprueba auditoría.
+
+```powershell
+$api = terraform -chdir=terraform/eft-cloud output -raw api_url
+./scripts/verify-eft-cloud.ps1 -ApiUrl $api
+```
+
+Para revisar herramientas privadas, abrir túnel desde Windows con la clave correspondiente:
+
+```powershell
+ssh -i C:\ruta\vockey.pem -N -L 15674:127.0.0.1:15674 -L 8090:127.0.0.1:8090 -L 8082:127.0.0.1:8082 -L 8085:127.0.0.1:8085 "ubuntu@$ip"
+```
+
+RabbitMQ Management: http://localhost:15674. Kafka UI: http://localhost:8090. Cierra el túnel al terminar. Usa la contraseña RabbitMQ generada, no la local; Kafka Admin cloud requiere Bearer APROBADOR. No exponer estos puertos en el security group.
+
 ## Evidencia pendiente (no simular)
 
 - URL HTTPS de Amplify, inicio de sesión real, roles y creación de un pedido.
