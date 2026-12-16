@@ -9,10 +9,10 @@ Los enlaces remiten a ejecuciones reales de GitHub Actions; la infraestructura D
 | Maven verify | Aprobado, 24 pruebas Java (incluye validadores JWT y HTTP 401/403, con decoder simulado en prueba MVC) | [Backend Compile](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49713313296) |
 | Validación Terraform | Aprobado, init/validate sin credenciales ni apply | [EFT Cloud Validate](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49712594955) |
 | Compose cloud sin MySQL local | Aprobado, sintaxis y perfiles | [EFT Cloud Validate](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49712594955) |
-| Compose local y E2E | Paso de integración aprobado | [EFT Integration](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49712671201) |
+| Compose local, E2E, administradores y navegador con servicios reales | Aprobado; comprobar evidencias en el artefacto eft-evidencias-ui-local | [EFT Integration final](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49714090003) |
 | Angular | Compilación, 4 pruebas de unidad y prueba de navegador con API/IdP simulados aprobadas (PKCE, state, Bearer y logout) | [Frontend Angular Compile](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49713313915) |
 
-### Extracto comprobado de la ejecución E2E 49712671201
+### Extracto comprobado de la ejecución E2E final 49714090003
 
 ```text
 OK: ZooKeeper: 1 lider y 2 seguidores
@@ -26,16 +26,27 @@ OK: Reporteria Kafka
 OK: Mensaje rechazado tras reintentos en pedidos.dlq
 OK: Mensaje rechazado tras reintentos en pedidos.aprobaciones.dlq
 OK: Mensaje rechazado tras reintentos en pedidos.rechazos.dlq
+OK: DLQ conserva mensaje tras inspeccion: pedidos.dlq
+OK: DLQ conserva mensaje tras inspeccion: pedidos.aprobaciones.dlq
+OK: DLQ conserva mensaje tras inspeccion: pedidos.rechazos.dlq
+OK: mensajes inspeccionados y registrados desde las tres DLQ, sin eliminarlos
+OK: Rabbit Admin creo y elimino cola, exchange Topic y binding
+OK: Kafka Admin modifica configuracion y particiones
+OK: Kafka Admin elimina topico temporal
 PRUEBA E2E COMPLETADA
+OK: Angular real crea, edita y elimina mediante backend Docker
+OK: Angular real aprueba/rechaza y muestra reporte y auditoria Kafka
 ```
 
-El primer intento de integración falló porque el script interpretaba el tipo de respuesta de Actuator como booleano en vez de JSON. Se corrigió para reconocer MIME +json. La ejecución siguiente aprobó E2E completo. La ampliación 49713316867 volvió a verificar tres DLQ, pero el nuevo inspector no identificó mensajes RabbitMQ de texto heredados. Se corrigió para leer la propiedad AMQP messageId y reconocer el formato anterior sin registrar descripción/comentario.
+El primer intento de integración falló porque el script interpretaba el tipo de respuesta de Actuator como booleano en vez de JSON. Se corrigió para reconocer MIME +json. La ejecución siguiente aprobó E2E completo. La ampliación 49713316867 volvió a verificar tres DLQ, pero el nuevo inspector no identificó mensajes RabbitMQ de texto heredados. Se corrigió para leer la propiedad AMQP messageId y reconocer el formato anterior sin registrar descripción/comentario. La ejecución 49713819885 tuvo un fallo externo HTTP 429 de Maven Central durante el build Docker. La ejecución final reutilizó los JAR Maven compilados en el runner y aprobó todas las etapas.
+
+## Capturas de la demostración local
+
+En la [ejecución final aprobada](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49714090003), descargar el artefacto **eft-evidencias-ui-local** desde Artifacts (retención de siete días). Incluye `01-solicitante-pedido-editado-local.png` y `02-aprobador-reporteria-auditoria-local.png`. No representa un inicio de sesión Cognito ni despliegue en AWS.
 
 ## Pendiente de prueba
 
-- Navegador conectado a los microservicios reales de Docker (sin IDaaS en modo local).
 - Firma real de Cognito y API Gateway requieren prueba cloud. Los validadores y roles ya tienen pruebas aprobadas.
-- Creación/eliminación real de recursos temporales de ambos administradores y registros de inspección desde las DLQ.
 - Usuarios Cognito, login real, enrutamiento y rechazo de JWT en Gateway, frontend HTTPS, acceso a RDS, ejecución Compose en EC2.
 - Tomar capturas durante una sesión de nube válida, sin mostrar credenciales, tokens o estado Terraform. Las capturas de la EV3 quedan como evidencia histórica, no como evidencia de esta implementación cloud.
 

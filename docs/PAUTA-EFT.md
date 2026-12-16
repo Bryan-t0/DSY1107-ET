@@ -8,17 +8,17 @@ Bryan Torres y Ángel Estay · Pedidos360
 | Indicador | Peso | Implementación / respaldo | Estado |
 |---|---:|---|---|
 | Backend completo | 11% | Spring Boot, seis servicios, Maven verify y E2E de pedidos | Integración local validada |
-| Frontend completo | 9% | Angular, CRUD, roles y analítica, compilación y 4 pruebas unitarias | Compilación, unidad y navegador simulado validados |
+| Frontend completo | 9% | Angular, CRUD, roles y analítica, compilación y 4 pruebas unitarias | Compilación, unidad, navegador simulado y navegador con Docker real validados |
 | Frontend + IDaaS | 6% | OAuth 2.0 Authorization Code con PKCE S256, state, OIDC y envío de access token | PKCE/state simulado comprobado; Cognito real pendiente |
 | Backend + IDaaS | 6% | Resource Server, issuer, client_id, token_use, roles | 24 pruebas Java aprobadas, incluyendo claims y roles; Cognito real pendiente |
 | Base de datos cloud | 6% | Entidades, repositorios JPA, propiedades RDS, Terraform | MySQL local funcional; RDS real pendiente |
 | Compose RabbitMQ cloud | 8% | Dos nodos, cluster formation, configuración de red | Clúster local validado; AWS pendiente |
 | Produce/consume RabbitMQ | 12% | Backend outbox, notifications-service, tres colas/ACK | E2E validado |
-| Manejo DLQ + logs | 6% | DLX, tres DLQ, tres intentos, NACK sin requeue; inspección no destructiva desde Rabbit Admin | DLQ validada; inspección adicional en pruebas |
-| Rabbit Admin | 6% | Crear/eliminar exchanges, colas y bindings; Direct/Topic | Código y unidad; CRUD real adicional en pruebas |
+| Manejo DLQ + logs | 6% | DLX, tres DLQ, tres intentos, NACK sin requeue; inspección no destructiva desde Rabbit Admin | E2E validado: DLQ y logs de inspección no destructiva |
+| Rabbit Admin | 6% | Crear/eliminar exchanges, colas y bindings; Direct/Topic | E2E validado: creación y eliminación de cola, exchange y binding |
 | ZooKeeper 3 y Kafka 3 | 15% | docker-compose.yml, quorum, brokers, almacenamiento | Quorum y brokers verificados |
 | Produce/consume Kafka | 10% | Outbox, reportería, auditoría, grupos separados y deduplicación | E2E validado |
-| Kafka Admin | 5% | AdminClient, topics/config/partitions/groups | Código y descripción de tópicos verificados; cambios CRUD adicionales en pruebas |
+| Kafka Admin | 5% | AdminClient, topics/config/partitions/groups | E2E validado: creación, cambio de configuración/particiones y eliminación de tópico temporal |
 
 No asignar nota estimada como resultado real: el docente decide el nivel y requiere comprobar en nube varios puntos.
 
