@@ -6,7 +6,7 @@ Los enlaces remiten a ejecuciones reales de GitHub Actions; la infraestructura D
 
 | Evidencia | Resultado | Ejecución |
 |---|---|---|
-| Maven verify | Aprobado, 24 pruebas Java (incluye validadores JWT y HTTP 401/403, con decoder simulado en prueba MVC) | [Backend Compile](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49713313296) |
+| Maven verify | Aprobado, 24 pruebas Java (incluye validadores JWT y HTTP 401/403, con decoder simulado en prueba MVC) | [Backend Compile](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49713819892) |
 | Validación Terraform | Aprobado, init/validate sin credenciales ni apply | [EFT Cloud Validate](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49712594955) |
 | Compose cloud sin MySQL local | Aprobado, sintaxis y perfiles | [EFT Cloud Validate](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49712594955) |
 | Compose local, E2E, administradores y navegador con servicios reales | Aprobado; comprobar evidencias en el artefacto eft-evidencias-ui-local | [EFT Integration final](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49714090003) |
@@ -43,6 +43,10 @@ El primer intento de integración falló porque el script interpretaba el tipo d
 ## Capturas de la demostración local
 
 En la [ejecución final aprobada](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49714090003), descargar el artefacto **eft-evidencias-ui-local** desde Artifacts (retención de siete días). Incluye `01-solicitante-pedido-editado-local.png` y `02-aprobador-reporteria-auditoria-local.png`. No representa un inicio de sesión Cognito ni despliegue en AWS.
+
+### Capturas adicionales EFT (16/12/2026)
+
+La [ejecución 49715036596](https://github.com/Bryan-t0/DSY1107-EV3/actions/runs/49715036596) aprobó nuevamente la integración completa y añadió capturas reales del entorno local en el artefacto `eft-evidencias-ui-local`: `03-rabbitmq-colas-cluster-local.png` (seis colas, DLQ y estado de funcionamiento) y `04-kafka-topicos-cluster-local.png` (tópicos de eventos/auditoría, tres particiones y tres réplicas; cero réplicas fuera de sincronía). Las consolas son del runner Docker temporal, no de AWS. El artefacto también contiene dos capturas del frontend.
 
 ## Pendiente de prueba
 
