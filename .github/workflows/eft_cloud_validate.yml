@@ -1,7 +1,7 @@
 name: EFT Cloud Validate
 on:
   push:
-    branches: [feature/eft]
+    branches: [main, feature/eft]
     paths:
       - 'terraform/eft-cloud/**'
       - 'docker-compose.cloud.yml'
