@@ -1,6 +1,6 @@
 # Pedidos360 EFT: despliegue cloud
 
-**Estado:** configuración preparada para el laboratorio, pendiente de aplicar y comprobar con una sesión activa y créditos de AWS Academy. No equivale a una evidencia de despliegue exitoso.
+**Estado al 16-12-2026:** infraestructura aplicada en AWS Academy; EC2, RDS, Amplify, Cognito, Gateway y ALB verificados durante el laboratorio. La disponibilidad actual depende de una sesión activa. La prueba cloud completa de roles y consolas sigue pendiente de verificación.
 
 ## Diseño
 
@@ -25,18 +25,18 @@ flowchart LR
 
 El ALB solo recibe tráfico del VPC Link; EC2 solo acepta los puertos de aplicación desde el ALB y SSH desde el CIDR personal. RDS no es público. Los servicios administrativos de mensajería quedan en la red Docker; para revisar sus interfaces, usar túneles SSH. Las contraseñas se generan al aplicar Terraform y no deben aparecer en capturas, commits ni el informe. El perfil cloud valida el JWT; el perfil local no lo hace.
 
-**Alcance del laboratorio:** una EC2 para todos los contenedores (no tolera la pérdida del host), dos zonas para las subredes del balanceador/RDS, RDS de una instancia y un usuario de base de datos compartido para el ejercicio. En producción separaríamos nodos, distribuiríamos brokers entre zonas, aplicaríamos mínimo privilegio por servicio y verificaríamos TLS de extremo a extremo. Los servicios deben estar permitidos por Learner Lab; las cuotas, VPC por defecto disponible, permisos y presupuesto aún no se han verificado.
+**Alcance del laboratorio:** una EC2 para todos los contenedores (no tolera la pérdida del host), dos zonas para las subredes del balanceador/RDS, RDS de una instancia y un usuario de base de datos compartido para el ejercicio. En producción separaríamos nodos, distribuiríamos brokers entre zonas, aplicaríamos mínimo privilegio por servicio y verificaríamos TLS de extremo a extremo. Los servicios deben estar permitidos por Learner Lab; las cuotas, permisos y presupuesto deben revisarse en cada sesión. En el despliegue se utilizó t3.large por restricciones del laboratorio.
 
 ## Antes de crear recursos (Windows)
 
 1. Obtener créditos, iniciar Learner Lab y configurar las credenciales temporales en AWS CLI de forma privada, incluyendo el token de sesión. No compartirlas.
 2. Comprobar con `aws sts get-caller-identity` y verificar la región, par de claves y VPC en la consola.
-3. Usar la rama `feature/eft`. Instalar Terraform y AWS CLI si aún no están disponibles. La clave privada se mantiene fuera del repositorio.
+3. Usar la rama `main` de la ET. Instalar Terraform y AWS CLI si aún no están disponibles. La clave privada se mantiene fuera del repositorio.
 4. En PowerShell:
 
 ```powershell
-git switch feature/eft
-git pull --ff-only origin feature/eft
+git switch main
+git pull --ff-only origin main
 Copy-Item terraform/eft-cloud/terraform.tfvars.example terraform/eft-cloud/terraform.tfvars
 # Editar terraform.tfvars: IP pública personal /32, key_name y región.
 terraform -chdir=terraform/eft-cloud init
@@ -66,8 +66,8 @@ En EC2, esperar a cloud-init y clonar la rama (si el repo es privado, usar un me
 
 ```bash
 sudo cloud-init status --wait
-git clone -b feature/eft https://github.com/Bryan-t0/DSY1107-EV3.git
-cd DSY1107-EV3
+git clone -b main https://github.com/Bryan-t0/DSY1107-ET.git
+cd DSY1107-ET
 mv ~/eft.env .env.cloud
 chmod 600 .env.cloud
 export COMPOSE_PARALLEL_LIMIT=1
@@ -100,7 +100,7 @@ ssh -i C:\ruta\vockey.pem -N -L 15674:127.0.0.1:15674 -L 8090:127.0.0.1:8090 -L 
 
 RabbitMQ Management: http://localhost:15674. Kafka UI: http://localhost:8090. Cierra el túnel al terminar. Usa la contraseña RabbitMQ generada, no la local; Kafka Admin cloud requiere Bearer APROBADOR. No exponer estos puertos en el security group.
 
-## Evidencia pendiente (no simular)
+## Checklist de evidencias para repetir la demostración (no simular)
 
 - URL HTTPS de Amplify, inicio de sesión real, roles y creación de un pedido.
 - Solicitud sin token rechazada por API Gateway y operación de aprobación rechazada al solicitante.
