@@ -55,6 +55,35 @@ try {
   assert.equal(await edited.getByText('APROBADO',{exact:true}).count(),1);
   await screenshot('02-aprobador-reporteria-auditoria-local');
   console.log('OK: Angular real aprueba/rechaza y muestra reporte y auditoria Kafka');
+  // Capturas adicionales de consolas del mismo clúster temporal de CI.
+  // La captura visual es auxiliar: la validación técnica ya se ejecutó por API.
+  const capture = async (name, fn) => {
+    const consolePage = await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1});
+    consolePage.setDefaultTimeout(20000);
+    try {
+      await fn(consolePage);
+      await consolePage.screenshot({path:dir+'/'+name+'.png',fullPage:true});
+      console.log('OK: captura real '+name);
+    } catch (e) {
+      console.log('AVISO: captura opcional '+name+' no disponible: '+e.message.split('\n')[0]);
+    } finally { await consolePage.close(); }
+  };
+  await capture('03-rabbitmq-colas-cluster-local', async p => {
+    await p.goto('http://localhost:15674/');
+    await p.locator('input[name=username]').fill('admin');
+    await p.locator('input[name=password]').fill(process.env.LOCAL_RABBIT_PASSWORD || 'admin123');
+    await p.locator('input[type=submit]').click();
+    await p.getByText('Overview',{exact:true}).first().waitFor();
+    await p.goto('http://localhost:15674/#/queues');
+    await p.getByText('pedidos.events.queue',{exact:true}).first().waitFor();
+    await p.getByText('pedidos.aprobaciones.dlq',{exact:true}).first().waitFor();
+  });
+  await capture('04-kafka-topicos-cluster-local', async p => {
+    await p.goto('http://localhost:8090/ui/clusters/pedidos360/all-topics');
+    await p.getByText('pedidos.eventos.v1',{exact:true}).first().waitFor();
+    await p.getByText('pedidos.auditoria.v1',{exact:true}).first().waitFor();
+  });
+
 } finally {
   await browser.close();
 }
