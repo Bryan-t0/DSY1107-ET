@@ -1,0 +1,20 @@
+# Solo GitHub Actions: reutiliza el JAR compilado por Maven en el host.
+services:
+  backend:
+    build:
+      dockerfile: Dockerfile.ci-runtime
+  notifications-service:
+    build:
+      dockerfile: Dockerfile.ci-runtime
+  rabbitmq-admin:
+    build:
+      dockerfile: Dockerfile.ci-runtime
+  reporting-service:
+    build:
+      dockerfile: Dockerfile.ci-runtime
+  audit-service:
+    build:
+      dockerfile: Dockerfile.ci-runtime
+  kafka-admin:
+    build:
+      dockerfile: Dockerfile.ci-runtime

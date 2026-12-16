@@ -3,8 +3,9 @@ package cl.duoc.pedidos360.rabbitadmin.service;
 import java.util.Properties;
 
 import org.springframework.amqp.core.Binding;
-import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
+import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.core.Exchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.stereotype.Service;
@@ -35,14 +36,15 @@ public class RabbitResourceManager {
   }
 
   public void createExchange(String exchangeName) {
+    createExchange(exchangeName, "direct");
+  }
 
-    DirectExchange exchange =
-        new DirectExchange(
-            exchangeName,
-            true,
-            false
-        );
-
+  public void createExchange(String exchangeName, String type) {
+    Exchange exchange = switch (type) {
+      case "direct" -> new DirectExchange(exchangeName, true, false);
+      case "topic" -> new TopicExchange(exchangeName, true, false);
+      default -> throw new IllegalArgumentException("Tipo de exchange no soportado");
+    };
     rabbitAdmin.declareExchange(exchange);
   }
 
@@ -55,25 +57,8 @@ public class RabbitResourceManager {
       String exchangeName,
       String routingKey) {
 
-    Queue queue = new Queue(
-        queueName,
-        true,
-        false,
-        false
-    );
-
-    DirectExchange exchange =
-        new DirectExchange(
-            exchangeName,
-            true,
-            false
-        );
-
-    Binding binding =
-        BindingBuilder
-            .bind(queue)
-            .to(exchange)
-            .with(routingKey);
+    Binding binding = new Binding(queueName, Binding.DestinationType.QUEUE,
+        exchangeName, routingKey, null);
 
     rabbitAdmin.declareBinding(binding);
   }
@@ -83,25 +68,8 @@ public class RabbitResourceManager {
       String exchangeName,
       String routingKey) {
 
-    Queue queue = new Queue(
-        queueName,
-        true,
-        false,
-        false
-    );
-
-    DirectExchange exchange =
-        new DirectExchange(
-            exchangeName,
-            true,
-            false
-        );
-
-    Binding binding =
-        BindingBuilder
-            .bind(queue)
-            .to(exchange)
-            .with(routingKey);
+    Binding binding = new Binding(queueName, Binding.DestinationType.QUEUE,
+        exchangeName, routingKey, null);
 
     rabbitAdmin.removeBinding(binding);
   }

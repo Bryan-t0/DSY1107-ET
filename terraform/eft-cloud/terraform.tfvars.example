@@ -1,0 +1,6 @@
+# Copiar como terraform.tfvars solo en tu equipo; no publicarlo.
+aws_region    = "us-east-1"
+instance_type = "t3.xlarge"
+key_name      = "vockey"
+# Reemplazar por la IPv4 publica actual del estudiante.
+ssh_cidr      = "192.0.2.1/32"

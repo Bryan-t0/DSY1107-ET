@@ -23,3 +23,9 @@ rabbitmq-admin/target/
 **/data/
 **/*.log
 .env
+
+# Secretos y planes EFT Cloud
+.env.cloud
+.env.cloud.*
+*.tfplan
+*.pem

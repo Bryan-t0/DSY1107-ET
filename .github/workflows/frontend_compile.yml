@@ -15,9 +15,12 @@ on:
       - 'frontend-angular/**'
       - '.github/workflows/frontend_compile.yml'
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Descargar repositorio
@@ -37,3 +40,20 @@ jobs:
       - name: Compilar Angular
         working-directory: frontend-angular
         run: npm run build
+
+      - name: Pruebas unitarias Angular
+        working-directory: frontend-angular
+        run: npm test -- --watch=false
+
+      - name: Instalar navegador para pruebas de interfaz
+        working-directory: frontend-angular
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Probar interfaz y OAuth simulado (sin AWS)
+        working-directory: frontend-angular
+        run: |
+          python3 -m http.server 5173 --directory dist/frontend-angular/browser > /tmp/frontend.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://localhost:5173/ >/dev/null && break; sleep 1; done
+          node e2e/smoke.mjs

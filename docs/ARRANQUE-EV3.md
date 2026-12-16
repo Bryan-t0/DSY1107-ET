@@ -56,7 +56,7 @@ Ejecuta cada JAR con `--spring.profiles.active=local`. Para el backend define DB
 
 Usa un perfil distinto de local y configura COGNITO_ISSUER, COGNITO_CLIENT_ID, DB_URL, DB_USERNAME, DB_PASSWORD, KAFKA_BOOTSTRAP_SERVERS y RABBITMQ_HOST. En config.json usa modoLocal=false y URLs accesibles para los tres servicios. Ajusta los orígenes CORS para el frontend desplegado.
 
-Los endpoints nuevos requieren APROBADOR fuera de local. Terraform conserva AWS de EV2; no aprovisiona automáticamente Kafka ni los nuevos servicios. Los workflows de despliegue son manuales y el de frontend ahora publica Angular. Deben configurarse las variables e infraestructura antes de ejecutarlos.
+Los endpoints nuevos requieren APROBADOR fuera de local. La EFT tiene ahora una configuración separada en [DESPLIEGUE-EFT-CLOUD.md](DESPLIEGUE-EFT-CLOUD.md). No usar los workflows históricos Backend Deploy/Frontend Deploy para esta infraestructura. Los perfiles local y cloud se deben mantener separados. start-local.ps1 cambia config.json a modoLocal=true solo para la demostración; no confirmar ese cambio en Git ni publicar esa configuración en Amplify.
 
 ## Administración Kafka
 

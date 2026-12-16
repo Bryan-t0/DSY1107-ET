@@ -41,6 +41,9 @@ public class SecurityConfig {
   @Value("${app.jwt.client-id}")
   private String clientId;
 
+  @Value("${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:5173}")
+  private String allowedOrigins;
+
   @Bean
   SecurityFilterChain security(
       HttpSecurity http) throws Exception {
@@ -86,10 +89,8 @@ public class SecurityConfig {
         new CorsConfiguration();
 
     configuration.setAllowedOrigins(
-        List.of(
-    	"http://localhost:4200",
-    	"http://localhost:5173"
-)
+        java.util.Arrays.stream(allowedOrigins.split(","))
+            .map(String::trim).filter(origin -> !origin.isEmpty()).toList()
     );
 
     configuration.setAllowedMethods(
@@ -190,11 +191,15 @@ public class SecurityConfig {
                 || aud.contains(clientId)
         );
 
+    OAuth2TokenValidator<Jwt> tokenUseValidator =
+        new JwtClaimValidator<String>("token_use", "access"::equals);
+
     decoder.setJwtValidator(
         new DelegatingOAuth2TokenValidator<>(
             defaults,
             clientValidator,
-            audienceValidator
+            audienceValidator,
+            tokenUseValidator
         )
     );
 

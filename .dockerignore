@@ -7,3 +7,8 @@
 **/*.tfstate*
 **/*.tfvars
 .env
+
+# Nunca enviar credenciales, estado adicional ni planes al contexto de build
+.env.cloud*
+**/*.pem
+**/*.tfplan

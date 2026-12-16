@@ -1,83 +1,40 @@
 package cl.duoc.pedidos360.notifications.config;
 
-import org.springframework.amqp.core.Binding;
-import org.springframework.amqp.core.BindingBuilder;
-import org.springframework.amqp.core.DirectExchange;
-import org.springframework.amqp.core.Queue;
-import org.springframework.amqp.core.QueueBuilder;
+import cl.duoc.pedidos360.events.RabbitRoutes;
+import org.springframework.amqp.core.*;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import static cl.duoc.pedidos360.events.RabbitRoutes.*;
+
+/** La misma topologia se declara en ambos servicios para permitir arranque independiente. */
 @Configuration
 public class RabbitMessagingConfig {
+    @Bean
+    public Declarables pedidosTopology() {
+        DirectExchange main = new DirectExchange(DIRECT, true, false);
+        TopicExchange topic = new TopicExchange(TOPIC, true, false);
+        DirectExchange dead = new DirectExchange(DLX, true, false);
+        Queue events = queue(EVENTS_QUEUE, EVENTS_ERROR);
+        Queue approved = queue(APPROVED_QUEUE, APPROVED_ERROR);
+        Queue rejected = queue(REJECTED_QUEUE, REJECTED_ERROR);
+        Queue eventsDlq = QueueBuilder.durable(EVENTS_DLQ).build();
+        Queue approvedDlq = QueueBuilder.durable(APPROVED_DLQ).build();
+        Queue rejectedDlq = QueueBuilder.durable(REJECTED_DLQ).build();
 
-  public static final String PEDIDOS_EXCHANGE =
-      "pedidos.exchange";
+        return new Declarables(main, topic, dead, events, approved, rejected,
+            eventsDlq, approvedDlq, rejectedDlq,
+            BindingBuilder.bind(events).to(main).with(EVENTS_KEY),
+            BindingBuilder.bind(approved).to(topic).with(APPROVED_PATTERN),
+            BindingBuilder.bind(rejected).to(topic).with(REJECTED_PATTERN),
+            BindingBuilder.bind(eventsDlq).to(dead).with(EVENTS_ERROR),
+            BindingBuilder.bind(approvedDlq).to(dead).with(APPROVED_ERROR),
+            BindingBuilder.bind(rejectedDlq).to(dead).with(REJECTED_ERROR));
+    }
 
-  public static final String PEDIDOS_QUEUE =
-      "pedidos.events.queue";
-
-  public static final String PEDIDOS_ROUTING_KEY =
-      "pedidos.event";
-
-  public static final String PEDIDOS_DLX =
-      "pedidos.dlx";
-
-  public static final String PEDIDOS_DLQ =
-      "pedidos.dlq";
-
-  public static final String PEDIDOS_DLQ_ROUTING_KEY =
-      "pedidos.error";
-
-  @Bean
-  public DirectExchange pedidosExchange() {
-    return new DirectExchange(
-        PEDIDOS_EXCHANGE,
-        true,
-        false
-    );
-  }
-
-  @Bean
-  public Queue pedidosQueue() {
-    return QueueBuilder
-        .durable(PEDIDOS_QUEUE)
-        .deadLetterExchange(PEDIDOS_DLX)
-        .deadLetterRoutingKey(
-            PEDIDOS_DLQ_ROUTING_KEY
-        )
-        .build();
-  }
-
-  @Bean
-  public Binding pedidosBinding() {
-    return BindingBuilder
-        .bind(pedidosQueue())
-        .to(pedidosExchange())
-        .with(PEDIDOS_ROUTING_KEY);
-  }
-
-  @Bean
-  public DirectExchange pedidosDeadLetterExchange() {
-    return new DirectExchange(
-        PEDIDOS_DLX,
-        true,
-        false
-    );
-  }
-
-  @Bean
-  public Queue pedidosDeadLetterQueue() {
-    return QueueBuilder
-        .durable(PEDIDOS_DLQ)
-        .build();
-  }
-
-  @Bean
-  public Binding pedidosDeadLetterBinding() {
-    return BindingBuilder
-        .bind(pedidosDeadLetterQueue())
-        .to(pedidosDeadLetterExchange())
-        .with(PEDIDOS_DLQ_ROUTING_KEY);
-  }
+    private Queue queue(String name, String deadKey) {
+        return QueueBuilder.durable(name)
+            .deadLetterExchange(RabbitRoutes.DLX)
+            .deadLetterRoutingKey(deadKey).build();
+    }
 }
