@@ -29,7 +29,8 @@ def req(url, method="GET", body=None):
         urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(),
                                headers=headers, method=method), timeout=15
     ) as res:
-        return json.loads(res.read()) if res.headers.get("Content-Type", "").startswith("application/json") else True
+        content_type = res.headers.get_content_type()
+        return json.loads(res.read()) if content_type == "application/json" or content_type.endswith("+json") else True
 
 
 def wait(label, condition, seconds=180):
