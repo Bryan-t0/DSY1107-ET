@@ -28,6 +28,7 @@ public class OutboxDelivery {
                 if (destination.equals("rabbitmq")) {
                     var event=mapper.readValue(row.payload,PedidoEvent.class);
                     var confirmation=new CorrelationData(row.eventId);
+                    //Productor de RABBITMQ
                     var route=RabbitRoutes.forEvent(event.tipo());
                     rabbit.convertAndSend(route.exchange(),route.key(),
                         event.tipo()+"|id="+event.pedidoId()+"|descripcion="+event.descripcion()+"|estado="+event.estado(),
