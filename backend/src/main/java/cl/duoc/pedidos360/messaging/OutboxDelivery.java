@@ -39,7 +39,7 @@ public class OutboxDelivery {
                     var ack=confirmation.getFuture().get(5,TimeUnit.SECONDS);
                     if (!ack.isAck() || confirmation.getReturned()!=null) throw new IllegalStateException("RabbitMQ no confirmo una ruta valida");
                 } else {
-                    // Publica el JSON usando pedidoId como clave para mantener los eventos del pedido en la misma particion.
+                    // KAFKA SEND
                     kafka.send(destination,row.pedidoId.toString(),row.payload).get(12,TimeUnit.SECONDS);
                 }
                 // Marca la entrega despues de obtener confirmacion del destino.
